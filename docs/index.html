@@ -19,7 +19,25 @@
       radial-gradient(ellipse 80% 50% at 50% -10%, rgba(110,168,254,0.15), transparent),
       radial-gradient(ellipse 60% 40% at 90% 10%, rgba(245,196,81,0.08), transparent);
     color: var(--text); min-height: 100vh; line-height: 1.5;
+    overflow-x: hidden;
   }
+
+  /* ===== СНЕГ ===== */
+  #snowLayer {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .snowflake {
+    position: absolute; top: -20px;
+    color: #dff3ff; opacity: 0.85; user-select: none;
+    text-shadow: 0 0 6px rgba(180, 220, 255, 0.8);
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10vh) translateX(0) rotate(0deg); }
+    100% { transform: translateY(110vh) translateX(40px) rotate(360deg); }
+  }
+
   header {
     padding: 20px 32px; display: flex; justify-content: space-between; align-items: center;
     flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--border);
@@ -29,6 +47,7 @@
   .logo { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
   .logo .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 2s infinite; }
   @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
     border-radius: 10px; border: 1px solid var(--border); background: var(--card);
@@ -41,7 +60,9 @@
   .btn-gold { background: var(--gold); color: #0a0f1a; border-color: var(--gold); }
   .btn-ghost { background: transparent; }
   .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
-  main { max-width: 1200px; margin: 0 auto; padding: 32px; }
+  .btn-music.playing { background: var(--green); color: #0a0f1a; border-color: var(--green); }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 32px; position: relative; z-index: 1; }
   .page-title { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
   .page-sub { color: var(--muted); font-size: 15px; margin-bottom: 28px; }
   .global-img {
@@ -171,9 +192,14 @@
 </head>
 <body>
 
+<div id="snowLayer"></div>
+
 <header>
   <div class="logo"><span class="dot"></span> Новогодний каталог</div>
-  <div><button class="btn btn-ghost btn-sm" onclick="reloadFromAPI()">🔄 Обновить</button></div>
+  <div class="header-actions">
+    <button class="btn btn-ghost btn-sm btn-music" id="musicBtn" onclick="toggleMusic()">🎵 Музыка</button>
+    <button class="btn btn-ghost btn-sm" onclick="reloadFromAPI()">🔄 Обновить</button>
+  </div>
 </header>
 
 <main>
@@ -347,6 +373,129 @@ const CURRENCY_FORMS = {
 
 const $ = id => document.getElementById(id);
 
+/* ============================================================
+   СНЕГ
+   ============================================================ */
+(function createSnow() {
+  const layer = $('snowLayer');
+  const symbols = ['❄', '❅', '❆', '✻', '✼', '❉', '✦', '•'];
+  const count = 60;
+  for (let i = 0; i < count; i++) {
+    const flake = document.createElement('div');
+    flake.className = 'snowflake';
+    flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    const size = 8 + Math.random() * 18;
+    flake.style.left = Math.random() * 100 + 'vw';
+    flake.style.fontSize = size + 'px';
+    flake.style.opacity = 0.4 + Math.random() * 0.6;
+    const duration = 6 + Math.random() * 12;
+    const delay = -Math.random() * duration;
+    flake.style.animationDuration = duration + 's';
+    flake.style.animationDelay = delay + 's';
+    layer.appendChild(flake);
+  }
+})();
+
+/* ============================================================
+   МУЗЫКА (Jingle Bells через Web Audio API)
+   ============================================================ */
+let audioCtx = null;
+let musicPlaying = false;
+let musicTimeout = null;
+
+const JINGLE_BELLS = [
+  // E E E | E E E | E G C D E
+  ['E5', 1], ['E5', 1], ['E5', 2],
+  ['E5', 1], ['E5', 1], ['E5', 2],
+  ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5], ['E5', 4],
+  // F F F F | F E E E | E D D E | D G
+  ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
+  ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
+  ['E5', 1], ['D5', 1], ['D5', 1], ['E5', 1], ['D5', 2], ['G5', 2],
+  // E E E | E E E | E G C D E
+  ['E5', 1], ['E5', 1], ['E5', 2],
+  ['E5', 1], ['E5', 1], ['E5', 2],
+  ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5], ['E5', 4],
+  // F F F F | F E E E | G G F D | C
+  ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
+  ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
+  ['G5', 1], ['G5', 1], ['F5', 1], ['D5', 1], ['C5', 4],
+  ['C5', 2]
+];
+
+const NOTE_FREQ = {
+  'C5': 523.25, 'D5': 587.33, 'E5': 659.25,
+  'F5': 698.46, 'G5': 783.99, 'A5': 880.00, 'B5': 987.77
+};
+
+function playNote(freq, startTime, duration, volume = 0.15) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(volume, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration - 0.02);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration);
+}
+
+function scheduleMelody(startTime) {
+  const beatDuration = 0.32;
+  let t = startTime;
+  JINGLE_BELLS.forEach(([note, beats]) => {
+    const freq = NOTE_FREQ[note];
+    if (freq) playNote(freq, t, beats * beatDuration);
+    t += beats * beatDuration;
+  });
+  return t;
+}
+
+function toggleMusic() {
+  const btn = $('musicBtn');
+  if (musicPlaying) {
+    stopMusic();
+    btn.classList.remove('playing');
+    btn.textContent = '🎵 Музыка';
+    return;
+  }
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  musicPlaying = true;
+  btn.classList.add('playing');
+  btn.textContent = '🔇 Выкл. музыку';
+
+  function loop() {
+    if (!musicPlaying) return;
+    const endTime = scheduleMelody(audioCtx.currentTime + 0.1);
+    const waitMs = (endTime - audioCtx.currentTime + 0.5) * 1000;
+    musicTimeout = setTimeout(loop, waitMs);
+  }
+  loop();
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  if (musicTimeout) {
+    clearTimeout(musicTimeout);
+    musicTimeout = null;
+  }
+  if (audioCtx && audioCtx.state === 'running') {
+    audioCtx.close();
+    audioCtx = null;
+  }
+}
+
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
 function toast(msg, type = '') {
   const c = $('toastContainer');
   const t = document.createElement('div');
