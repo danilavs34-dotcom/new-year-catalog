@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Новогодний каталог</title>
+<style>
+  :root {
+    --bg: #0a0f1a; --bg2: #111827; --card: #151e2e; --card2: #1a2438;
+    --border: #24324a; --text: #e8eef7; --muted: #8ba3c7;
+    --accent: #6ea8fe; --accent2: #9bc1ff; --gold: #f5c451;
+    --green: #5dd9a0; --red: #f47c7c; --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(110,168,254,0.15), transparent),
+      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(245,196,81,0.08), transparent);
+    color: var(--text); min-height: 100vh; line-height: 1.5;
+  }
+  header {
+    padding: 20px 32px; display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--border);
+    background: rgba(10,15,26,0.8); backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .logo .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+    border-radius: 10px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn:hover { border-color: var(--accent); background: var(--card2); transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #0a0f1a; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-gold { background: var(--gold); color: #0a0f1a; border-color: var(--gold); }
+  .btn-ghost { background: transparent; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px; }
+  .page-title { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+  .page-sub { color: var(--muted); font-size: 15px; margin-bottom: 28px; }
+  .global-img {
+    display: flex; align-items: center; gap: 12px; padding: 16px 20px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(245,196,81,0.12), rgba(245,196,81,0.04));
+    border: 1px solid rgba(245,196,81,0.3); margin-bottom: 28px; flex-wrap: wrap;
+  }
+  .global-img .icon { font-size: 24px; }
+  .global-img .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+  .global-img .value { font-size: 26px; font-weight: 700; color: var(--gold); }
+  .sections-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .section-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; cursor: pointer; transition: all 0.25s ease;
+    position: relative; overflow: hidden;
+  }
+  .section-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
+  .section-card .title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .section-card .stats { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+  .section-card .progress { height: 6px; background: var(--bg2); border-radius: 3px; overflow: hidden; }
+  .section-card .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.4s; }
+  .section-card .actions { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+  .section-card:hover .actions { opacity: 1; }
+  .section-card .actions button {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg2); color: var(--muted); cursor: pointer; font-size: 14px;
+  }
+  .section-card .actions button:hover { border-color: var(--accent); color: var(--text); }
+  .section-card .actions button.del:hover { border-color: var(--red); color: var(--red); }
+  #catalogView { display: none; }
+  .catalog-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .catalog-header h2 { font-size: 24px; font-weight: 700; }
+  .catalog-header .controls { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+  .stat-box .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .stat-box .value { font-size: 28px; font-weight: 700; }
+  .stat-box.green .value { color: var(--green); }
+  .stat-box.red .value { color: var(--red); }
+  .stat-box.gold .value { color: var(--gold); }
+  .group { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 24px; overflow: hidden; }
+  .group-header { padding: 18px 24px; border-bottom: 1px solid var(--border); }
+  .group-header .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+  .group-header .name { font-size: 18px; font-weight: 700; }
+  .group-header .frac { color: var(--muted); font-size: 14px; }
+  .group-header .progress { height: 8px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
+  .group-header .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width 0.4s; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 12px 20px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 600; }
+  td { padding: 16px 20px; border-bottom: 1px solid rgba(36,50,74,0.5); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  th:nth-child(1) { width: 38%; }
+  th:nth-child(2) { width: 20%; }
+  th:nth-child(3) { width: 28%; }
+  th:nth-child(4) { width: 14%; text-align: right; }
+  td:nth-child(4) { text-align: right; }
+  .item-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .item-meta { font-size: 12px; color: var(--muted); }
+  .item-obtain { font-size: 12px; color: var(--accent); margin-top: 4px; }
+  .price-line { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 4px; }
+  .price-total { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .item-img { font-size: 12px; color: var(--gold); margin-top: 4px; font-weight: 600; }
+  .buy-controls { display: flex; align-items: center; gap: 10px; }
+  .buy-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg2); color: var(--text); cursor: pointer; font-size: 16px;
+    font-weight: 700; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .buy-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); color: #0a0f1a; }
+  .buy-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .buy-info { flex: 1; min-width: 80px; }
+  .buy-text { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .buy-text.done { color: var(--green); }
+  .buy-text.partial { color: var(--accent2); }
+  .buy-text.zero { color: var(--muted); }
+  .buy-bar { height: 5px; background: var(--bg2); border-radius: 3px; overflow: hidden; }
+  .buy-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; }
+  .buy-bar-fill.done { background: var(--green); }
+  .act-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 6px; border-radius: 6px; transition: all 0.15s; }
+  .act-btn:hover { color: var(--text); background: var(--bg2); }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px); z-index: 1000; align-items: center;
+    justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px; width: 100%; max-width: 440px; max-height: 90vh;
+    overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal h3 { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block; font-size: 12px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 6px; font-weight: 600;
+  }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 14px; background: var(--bg2);
+    border: 1px solid var(--border); border-radius: 10px; color: var(--text);
+    font-size: 15px; font-family: inherit; outline: none;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+  .modal-actions .btn { flex: 1; justify-content: center; }
+  .loading { text-align: center; color: var(--muted); padding: 40px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; }
+  .toast {
+    background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    padding: 14px 20px; border-radius: 10px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .toast.error { border-left-color: var(--red); }
+  .toast.success { border-left-color: var(--green); }
+  @media (max-width: 768px) {
+    header { padding: 16px 20px; }
+    main { padding: 20px; }
+    th, td { padding: 12px 14px; }
+    .buy-controls { flex-direction: column; gap: 6px; }
+    .buy-info { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="dot"></span> Новогодний каталог</div>
+  <div><button class="btn btn-ghost btn-sm" onclick="reloadFromAPI()">🔄 Обновить</button></div>
+</header>
+
+<main>
+  <div id="mainMenu">
+    <div class="page-title">Разделы каталога</div>
+    <div class="page-sub">Выберите раздел, чтобы посмотреть вещи и прогресс</div>
+
+    <div class="global-img">
+      <span class="icon">👑</span>
+      <div>
+        <div class="label">Общий имидж</div>
+        <div class="value" id="globalImgVal">0</div>
+      </div>
+      <button class="btn btn-sm btn-ghost" onclick="openEditBaseModal()" style="margin-left:auto">✏️ Изменить базу</button>
+      <button class="btn btn-sm btn-gold" onclick="openManualImgModal()">+ Добавить</button>
+    </div>
+
+    <div class="sections-grid" id="sectionsGrid">
+      <div class="loading">Загрузка...</div>
+    </div>
+  </div>
+
+  <div id="catalogView">
+    <div class="catalog-header">
+      <button class="btn btn-sm" onclick="backToMenu()">← Назад</button>
+      <h2 id="catalogTitle">Раздел</h2>
+      <div class="controls">
+        <button class="btn btn-primary btn-sm" onclick="openItemModal()">+ Добавить вещь</button>
+        <button class="btn btn-sm" onclick="openSectionModal()">+ Раздел</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box green"><div class="label">Собрано</div><div class="value" id="statHave">0</div></div>
+      <div class="stat-box red"><div class="label">Осталось</div><div class="value" id="statNeed">0</div></div>
+      <div class="stat-box gold"><div class="label">👑 Имидж раздела</div><div class="value" id="statImg">0</div></div>
+    </div>
+
+    <div id="collectionsContainer"></div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="itemModal">
+  <div class="modal">
+    <h3 id="itemModalTitle">Добавить вещь</h3>
+    <input type="hidden" id="editRowIndex">
+    <div class="form-group"><label>Коллекция (подколлекция)</label><input type="text" id="addSubCollection" placeholder="Например: Воин света"></div>
+    <div class="form-group"><label>Название вещи</label><input type="text" id="addName" placeholder="Например: Доспехи"></div>
+    <div class="form-group"><label>Цена</label><input type="number" id="addPrice" value="0"></div>
+    <div class="form-group"><label>Имидж за 1 шт (👑)</label><input type="number" id="addImage" value="0"></div>
+    <div class="form-group" id="qtyGroup"><label>Нужно собрать (макс. 30)</label><input type="number" id="addQty" value="1" min="1" max="30"></div>
+    <div class="form-group"><label>Валюта</label>
+      <select id="addCurrency">
+        <option>Рубин</option><option>Серебро</option><option>Золото</option><option>Баллы</option>
+        <option>Снежинки</option><option>Пиастры</option><option>Сердечки</option>
+        <option>Смешинки</option><option>Угольки</option><option>Конфеты</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Способ получения</label>
+      <select id="addObtainMethod">
+        <option value="">Не выбрано</option>
+        <option>Средний новогодний подарок из гк</option>
+        <option>Маленький новогодний подарок из гк</option>
+        <option>Большой подарок из гк</option>
+        <option>Маленький хелл подарок</option>
+        <option>Средний хелл подарок</option>
+        <option>Большой хелл подарок</option>
+        <option>Новогодний мал акционный подарок</option>
+        <option>Новогодний средний акционный подарок</option>
+        <option>Новогодний большой акционный подарок</option>
+        <option>Маленький стримерский сундук</option>
+        <option>Средний стримерский сундук</option>
+        <option>Большой стримерский сундук</option>
+        <option>Обычный короб</option><option>Премиум короб</option><option>Вип короб</option>
+      </select>
+    </div>
+    <div id="batchBlock" style="border-top:1px dashed var(--border); padding-top:14px; margin-top:4px;">
+      <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">Быстрое добавление нескольких вещей</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="batchNames" placeholder="Доспехи, Шлем, Сапоги" style="flex:1; padding:10px 14px; background:var(--bg2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:14px;">
+        <button type="button" class="btn btn-sm" onclick="addBatchItems()">+ Пачкой</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveItem()">Сохранить</button>
+      <button class="btn" onclick="closeItemModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="sectionModal">
+  <div class="modal">
+    <h3>Новый раздел</h3>
+    <div class="form-group"><label>Название раздела</label><input type="text" id="newSectionName" placeholder="Например: НГ кутюрье"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveSection()">Создать</button>
+      <button class="btn" onclick="closeSectionModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="manualImgModal">
+  <div class="modal">
+    <h3>Добавить имидж вручную</h3>
+    <div class="form-group"><label>Количество (можно с минусом)</label><input type="number" id="manualImgAmount" placeholder="5000"></div>
+    <div class="modal-actions">
+      <button class="btn btn-gold" onclick="saveManualImg()">Добавить</button>
+      <button class="btn" onclick="closeManualImgModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editBaseModal">
+  <div class="modal">
+    <h3>Редактировать базовый имидж</h3>
+    <div class="form-group"><label>Базовая сумма (текущая: <span id="currentBaseDisplay">1110361</span>)</label><input type="number" id="baseImgAmount"></div>
+    <div class="modal-actions">
+      <button class="btn btn-gold" onclick="saveBaseImg()">Сохранить</button>
+      <button class="btn" onclick="closeEditBaseModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="renameModal">
+  <div class="modal">
+    <h3>Переименовать раздел</h3>
+    <div class="form-group"><label>Новое название</label><input type="text" id="renameSectionName"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveRenameSection()">Сохранить</button>
+      <button class="btn" onclick="closeRenameModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwEX9H795deTq6MqRvFerLEsfbyBzxkedeWIuRa96fuozyTcpOar-Ww1Y5dvRzVw6i5/exec';
+const DEFAULT_COLLECTION = '🎄 Новогодний кутюрье';
+const RUBIN_COLLECTION = 'Клубный кутюрье';
+const STORAGE_KEY = 'new_year_catalog_v20';
+const DEFAULT_BASE_IMG = 1110361;
+
+let allItems = [];
+let allSections = [DEFAULT_COLLECTION, RUBIN_COLLECTION];
+let activeSection = '';
+let baseImg = DEFAULT_BASE_IMG;
+let globalBank = 0;
+let apiAvailable = false;
+let renameTarget = '';
+
+const ICONS = {
+  'Рубин':'https://drive.google.com/thumbnail?id=1IfoSbz3O0Azf3QlmUtBuavZTwRmhV065&sz=w1000',
+  'Серебро':'https://drive.google.com/thumbnail?id=1Eos6SWEuOhoZkxww2ZlntwDJJpJe3GF6&sz=w1000',
+  'Золото':'https://drive.google.com/thumbnail?id=1teyQVbhxNvule_dnnmoZq_9qcx4NxiFs&sz=w1000',
+  'Баллы':'💎','Снежинки':'❄️','Пиастры':'🪙','Сердечки':'❤️','Смешинки':'😄','Угольки':'🔥','Конфеты':'🍬'
+};
+const ICON_FALLBACK = {'Рубин':'💠','Серебро':'🪙','Золото':'🟡','Баллы':'💎','Снежинки':'❄️','Пиастры':'🪙','Сердечки':'❤️','Смешинки':'😄','Угольки':'🔥','Конфеты':'🍬'};
+const CURRENCY_FORMS = {
+  'Рубин':{one:'рубин',few:'рубина',many:'рубинов',gen:'рубинов'},
+  'Серебро':{one:'серебра',few:'серебра',many:'серебра',gen:'серебра'},
+  'Золото':{one:'золота',few:'золота',many:'золота',gen:'золота'},
+  'Баллы':{one:'балл',few:'балла',many:'баллов',gen:'баллов'},
+  'Снежинки':{one:'снежинка',few:'снежинки',many:'снежинок',gen:'снежинок'},
+  'Пиастры':{one:'пиастр',few:'пиастра',many:'пиастров',gen:'пиастров'},
+  'Сердечки':{one:'сердечко',few:'сердечка',many:'сердечек',gen:'сердечек'},
+  'Смешинки':{one:'смешинка',few:'смешинки',many:'смешинок',gen:'смешинок'},
+  'Угольки':{one:'уголёк',few:'уголька',many:'угольков',gen:'угольков'},
+  'Конфеты':{one:'конфета',few:'конфеты',many:'конфет',gen:'конфет'}
+};
+
+const $ = id => document.getElementById(id);
+
+function toast(msg, type = '') {
+  const c = $('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transition = 'opacity 0.3s';
+    setTimeout(() => t.remove(), 300);
+  }, 2800);
+}
+
+function apiCall(action, params = {}) {
+  return new Promise((resolve, reject) => {
+    const cb = 'cb_' + Math.random().toString(36).slice(2);
+    const qs = new URLSearchParams({ action, callback: cb, ...params });
+    const s = document.createElement('script');
+    window[cb] = (data) => {
+      delete window[cb];
+      s.remove();
+      if (data && data.error) reject(new Error(data.error));
+      else resolve(data);
+    };
+    s.onerror = () => reject(new Error('Network error'));
+    s.src = API_URL + '?' + qs.toString();
+    document.body.appendChild(s);
+    setTimeout(() => {
+      if (window[cb]) {
+        delete window[cb];
+        s.remove();
+        reject(new Error('Timeout'));
+      }
+    }, 10000);
+  });
+}
+
+function mapServerItem(it, idx) {
+  return {
+    id: it.rowIndex || (idx + 1),
+    rowIndex: it.rowIndex,
+    name: it.name,
+    price: it.price,
+    qty: it.qty,
+    bought: it.bought,
+    currency: it.currencyName || 'Рубин',
+    obtainMethod: it.obtainMethod || '',
+    image: it.image || 0,
+    collection: it.collection || DEFAULT_COLLECTION,
+    subCollection: it.subCollection || 'Разное'
+  };
+}
+
+function applyServerData(res) {
+  if (res && res.items) {
+    allItems = res.items.map(mapServerItem);
+    allSections = (res.clubs && res.clubs.length) ? res.clubs.slice() : [DEFAULT_COLLECTION, RUBIN_COLLECTION];
+    baseImg = Number(res.baseImg) || DEFAULT_BASE_IMG;
+    globalBank = Number(res.globalBank) || 0;
+  }
+  if (allSections.indexOf(DEFAULT_COLLECTION) === -1) allSections.unshift(DEFAULT_COLLECTION);
+  if (allSections.indexOf(RUBIN_COLLECTION) === -1) allSections.push(RUBIN_COLLECTION);
+}
+
+function saveLocal() {
+  if (apiAvailable) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      items: allItems, sections: allSections, baseImg, globalBank
+    }));
+  } catch (e) {}
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const p = JSON.parse(raw);
+    allItems = p.items || [];
+    allSections = p.sections || [DEFAULT_COLLECTION, RUBIN_COLLECTION];
+    baseImg = p.baseImg !== undefined ? p.baseImg : DEFAULT_BASE_IMG;
+    globalBank = p.globalBank || 0;
+    return true;
+  } catch (e) { return false; }
+}
+
+async function initData() {
+  $('sectionsGrid').innerHTML = '<div class="loading">Загрузка...</div>';
+  try {
+    const res = await apiCall('getAll');
+    apiAvailable = true;
+    applyServerData(res);
+  } catch (err) {
+    console.warn('API недоступен:', err.message);
+    apiAvailable = false;
+    if (!loadLocal()) resetToDefault(false);
+  }
+  renderMenu();
+  updateGlobalImg();
+}
+
+function getItemsForSection(section) {
+  return allItems.filter(item => {
+    const isRubin = (item.currency || '').toLowerCase().indexOf('рубин') !== -1;
+    if (section === RUBIN_COLLECTION) return isRubin;
+    if (section === DEFAULT_COLLECTION) return !isRubin;
+    return item.collection === section;
+  });
+}
+
+function updateGlobalImg() {
+  let itemsImg = 0;
+  for (let i = 0; i < allItems.length; i++) {
+    itemsImg += (Number(allItems[i].bought) || 0) * (Number(allItems[i].image) || 0);
+  }
+  $('globalImgVal').textContent = (baseImg + globalBank + itemsImg).toLocaleString('ru-RU');
+  if (activeSection) {
+    let secImg = 0;
+    const secItems = getItemsForSection(activeSection);
+    for (let i = 0; i < secItems.length; i++) {
+      secImg += (Number(secItems[i].bought) || 0) * (Number(secItems[i].image) || 0);
+    }
+    $('statImg').textContent = secImg.toLocaleString('ru-RU');
+  }
+}
+
+function renderMenu() {
+  const grid = $('sectionsGrid');
+  grid.innerHTML = '';
+  if (allSections.length === 0) {
+    grid.innerHTML = '<div class="empty">Разделов пока нет</div>';
+    return;
+  }
+  allSections.forEach(section => {
+    const items = getItemsForSection(section);
+    const have = items.filter(i => (i.bought || 0) >= (i.qty || 0) && (i.qty || 0) > 0).length;
+    const total = items.length;
+    const pct = total ? Math.round((have / total) * 100) : 0;
+
+    const card = document.createElement('div');
+    card.className = 'section-card';
+    card.innerHTML = `
+      <div class="title">${section}</div>
+      <div class="stats">${have} из ${total} собрано • ${pct}%</div>
+      <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
+      <div class="actions">
+        <button data-act="rename" title="Переименовать">✏️</button>
+        <button data-act="del" class="del" title="Удалить">🗑️</button>
+      </div>
+    `;
+    card.onclick = (e) => {
+      if (e.target.closest('.actions')) return;
+      openCatalog(section);
+    };
+    card.querySelector('[data-act="rename"]').onclick = (e) => {
+      e.stopPropagation();
+      openRenameModal(section);
+    };
+    card.querySelector('[data-act="del"]').onclick = (e) => {
+      e.stopPropagation();
+      confirmDeleteSection(section);
+    };
+    grid.appendChild(card);
+  });
+}
+
+function openCatalog(section) {
+  activeSection = section;
+  $('catalogTitle').textContent = section;
+  $('mainMenu').style.display = 'none';
+  $('catalogView').style.display = 'block';
+  renderCatalog();
+}
+
+function backToMenu() {
+  activeSection = '';
+  $('mainMenu').style.display = 'block';
+  $('catalogView').style.display = 'none';
+  renderMenu();
+  updateGlobalImg();
+}
+
+function getSubCollection(name) {
+  const m = name.match(/["«»]([^"»]+)["»]/);
+  return (m && m[1]) ? m[1].trim() : 'Разное';
+}
+
+function renderCatalog() {
+  const items = getItemsForSection(activeSection);
+  $('statHave').textContent = items.filter(i => (i.bought || 0) >= (i.qty || 0) && (i.qty || 0) > 0).length;
+  $('statNeed').textContent = items.filter(i => (i.bought || 0) < (i.qty || 0)).length;
+  updateGlobalImg();
+
+  const container = $('collectionsContainer');
+  container.innerHTML = '';
+
+  if (items.length === 0) {
+    container.innerHTML = '<div class="empty">В этом разделе пока нет вещей</div>';
+    return;
+  }
+
+  const grouped = {};
+  items.forEach(it => {
+    const g = getSubCollection(it.name);
+    if (!grouped[g]) grouped[g] = [];
+    grouped[g].push(it);
+  });
+
+  Object.keys(grouped).forEach(groupName => {
+    const arr = grouped[groupName];
+    const have = arr.filter(i => (i.bought || 0) >= (i.qty || 0) && (i.qty || 0) > 0).length;
+    const total = arr.length;
+    const pct = total ? Math.round((have / total) * 100) : 0;
+
+    const g = document.createElement('div');
+    g.className = 'group';
+    g.innerHTML = `
+      <div class="group-header">
+        <div class="top">
+          <div class="name">«${groupName}»</div>
+          <div class="frac">${have} из ${total} (${pct}%)</div>
+        </div>
+        <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
+      </div>
+      <table>
+        <thead><tr><th>Наименование</th><th>Цена</th><th>Прогресс</th><th>Действия</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    `;
+    const tbody = g.querySelector('tbody');
+    arr.forEach(it => tbody.appendChild(buildRow(it)));
+    container.appendChild(g);
+  });
+}
+
+function buildRow(item) {
+  const bought = Number(item.bought) || 0;
+  const qty = Number(item.qty) || 0;
+  const done = bought >= qty && qty > 0;
+  const cls = done ? 'done' : (bought > 0 ? 'partial' : 'zero');
+  const pct = qty ? Math.round((bought / qty) * 100) : 0;
+  const cur = item.currency || 'Рубин';
+  const price = Number(item.price) || 0;
+  const img = Number(item.image) || 0;
+  const remaining = Math.max(0, qty - bought);
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>
+      <div class="item-name">${item.name}</div>
+      <div class="item-meta">Одежда</div>
+      ${item.obtainMethod ? `<div class="item-obtain">🎁 ${item.obtainMethod}</div>` : ''}
+    </td>
+    <td>
+      <div class="price-line">${price} ${iconHtml(cur, 16)}</div>
+      <div class="price-total">${remaining <= 0 ? '<span style="color:var(--green)">собрано</span>' : 'Всего: ' + formatAmount(remaining * price, cur)}</div>
+      ${img > 0 ? `<div class="item-img">👑 ${img} за шт.</div>` : ''}
+    </td>
+    <td>
+      <div class="buy-controls">
+        <button class="buy-btn" ${bought <= 0 ? 'disabled' : ''} data-act="minus">−</button>
+        <div class="buy-info">
+          <div class="buy-text ${cls}">${bought} / ${qty}</div>
+          <div class="buy-bar"><div class="buy-bar-fill ${cls}" style="width:${pct}%"></div></div>
+        </div>
+        <button class="buy-btn" ${bought >= qty ? 'disabled' : ''} data-act="plus">+</button>
+      </div>
+    </td>
+    <td>
+      <button class="act-btn" data-act="edit" title="Редактировать">✏️</button>
+      <button class="act-btn" data-act="del" title="Удалить">🗑️</button>
+    </td>
+  `;
+  tr.querySelector('[data-act="minus"]').onclick = () => changeBought(item, -1);
+  tr.querySelector('[data-act="plus"]').onclick = () => changeBought(item, 1);
+  tr.querySelector('[data-act="edit"]').onclick = () => openEditItem(item);
+  tr.querySelector('[data-act="del"]').onclick = () => deleteItem(item);
+  return tr;
+}
+
+function iconHtml(cur, size) {
+  size = size || 16;
+  const src = ICONS[cur] || ICONS['Рубин'];
+  if (src && src.indexOf('http') === 0) {
+    return '<img src="' + src + '" style="width:' + size + 'px;height:' + size + 'px;vertical-align:middle;" alt="">';
+  }
+  return '<span style="font-size:' + (size - 2) + 'px">' + (src || ICON_FALLBACK[cur] || '🪙') + '</span>';
+}
+
+function pluralForm(n, forms) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return forms.many;
+  if (b > 1 && b < 5) return forms.few;
+  if (b === 1) return forms.one;
+  return forms.many;
+}
+
+function formatAmount(n, cur) {
+  const f = CURRENCY_FORMS[cur] || { one: cur, few: cur, many: cur, gen: cur };
+  return n + ' ' + (cur === 'Баллы' ? pluralForm(n, f) : f.gen);
+}
+
+async function changeBought(item, delta) {
+  const nb = (Number(item.bought) || 0) + delta;
+  if (nb < 0 || nb > (Number(item.qty) || 0)) return;
+  item.bought = nb;
+  renderCatalog();
+  if (apiAvailable && item.rowIndex) {
+    try {
+      await apiCall('updateBoughtQty', { rowIndex: item.rowIndex, qty: nb });
+    } catch (e) {
+      toast('Ошибка сохранения: ' + e.message, 'error');
+    }
+  } else {
+    saveLocal();
+  }
+}
+
+async function deleteItem(item) {
+  if (!confirm('Удалить вещь «' + item.name + '»?')) return;
+  allItems = allItems.filter(i => i !== item);
+  renderCatalog();
+  if (apiAvailable && item.rowIndex) {
+    try {
+      await apiCall('deleteItem', { rowIndex: item.rowIndex });
+    } catch (e) {
+      toast('Ошибка: ' + e.message, 'error');
+    }
+  } else {
+    saveLocal();
+  }
+  toast('Удалено', 'success');
+}
+
+function openItemModal() {
+  $('itemModalTitle').textContent = 'Добавить в «' + activeSection + '»';
+  $('editRowIndex').value = '';
+  $('addSubCollection').value = '';
+  $('addName').value = '';
+  $('addPrice').value = '0';
+  $('addImage').value = '0';
+  $('addQty').value = '1';
+  $('addCurrency').value = 'Рубин';
+  $('addObtainMethod').value = '';
+  $('batchNames').value = '';
+  $('qtyGroup').style.display = 'block';
+  $('batchBlock').style.display = 'block';
+  $('itemModal').classList.add('open');
+}
+
+function closeItemModal() { $('itemModal').classList.remove('open'); }
+
+function openEditItem(item) {
+  $('itemModalTitle').textContent = 'Редактировать вещь';
+  $('editRowIndex').value = item.rowIndex || item.id;
+  const m = item.name.match(/^(.*?)["«»]([^"»]+)["»]\s*$/);
+  $('addName').value = m ? m[1].trim() : item.name;
+  $('addSubCollection').value = m ? m[2].trim() : '';
+  $('addPrice').value = item.price;
+  $('addImage').value = item.image || 0;
+  $('addCurrency').value = item.currency || 'Рубин';
+  $('addObtainMethod').value = item.obtainMethod || '';
+  $('qtyGroup').style.display = 'none';
+  $('batchBlock').style.display = 'none';
+  $('itemModal').classList.add('open');
+}
+
+function buildFullName(name, sub) {
+  const n = (name || '').trim();
+  const s = (sub || '').trim();
+  if (!s) return n;
+  return n ? (n + ' "' + s + '"') : ('Вещь "' + s + '"');
+}
+
+async function saveItem() {
+  const id = $('editRowIndex').value;
+  const rawName = $('addName').value.trim();
+  const sub = $('addSubCollection').value.trim();
+  const price = Number($('addPrice').value) || 0;
+  const image = Number($('addImage').value) || 0;
+  const qty = Math.min(Number($('addQty').value) || 0, 30);
+  const currency = $('addCurrency').value;
+  const obtain = $('addObtainMethod').value;
+  if (!rawName) { alert('Введите название!'); return; }
+  const fullName = buildFullName(rawName, sub);
+
+  if (id) {
+    const item = allItems.find(i => String(i.rowIndex || i.id) === String(id));
+    if (apiAvailable && item && item.rowIndex) {
+      try {
+        await apiCall('updateItem', { rowIndex: item.rowIndex, name: fullName, price, currency, obtainMethod: obtain, image });
+      } catch (e) { toast('Ошибка: ' + e.message, 'error'); return; }
+    } else if (item) {
+      item.name = fullName;
+      item.price = price;
+      item.image = image;
+      item.currency = currency;
+      item.obtainMethod = obtain;
+    }
+  } else {
+    if (apiAvailable) {
+      try {
+        await apiCall('addNewItem', { name: fullName, price, qty, currency, clubName: activeSection, obtainMethod: obtain, image });
+      } catch (e) { toast('Ошибка: ' + e.message, 'error'); return; }
+    } else {
+      const maxId = allItems.reduce((m, i) => Math.max(m, i.id || 0), 0);
+      allItems.push({
+        id: maxId + 1, name: fullName, price, qty, bought: 0,
+        currency, obtainMethod: obtain, image, collection: activeSection
+      });
+    }
+  }
+  saveLocal();
+  closeItemModal();
+  await reloadFromAPI();
+  toast('Сохранено', 'success');
+}
+
+async function addBatchItems() {
+  const raw = $('batchNames').value.trim();
+  const sub = $('addSubCollection').value.trim();
+  const price = Number($('addPrice').value) || 0;
+  const image = Number($('addImage').value) || 0;
+  const qty = Math.min(Number($('addQty').value) || 1, 30);
+  const currency = $('addCurrency').value;
+  const obtain = $('addObtainMethod').value;
+  if (!raw) { alert('Введите названия через запятую!'); return; }
+  if (!sub) { alert('Сначала укажите коллекцию!'); return; }
+  const names = raw.split(',').map(s => s.trim()).filter(Boolean);
+
+  if (apiAvailable) {
+    for (const n of names) {
+      try {
+        await apiCall('addNewItem', { name: buildFullName(n, sub), price, qty, currency, clubName: activeSection, obtainMethod: obtain, image });
+      } catch (e) { toast('Ошибка: ' + n + ' — ' + e.message, 'error'); }
+    }
+  } else {
+    let maxId = allItems.reduce((m, i) => Math.max(m, i.id || 0), 0);
+    names.forEach(n => {
+      allItems.push({
+        id: ++maxId, name: buildFullName(n, sub), price, qty, bought: 0,
+        currency, obtainMethod: obtain, image, collection: activeSection
+      });
+    });
+  }
+  saveLocal();
+  closeItemModal();
+  await reloadFromAPI();
+  toast('Добавлено: ' + names.length, 'success');
+}
+
+async function reloadFromAPI() {
+  if (apiAvailable) {
+    try {
+      const res = await apiCall('getAll');
+      applyServerData(res);
+    } catch (e) { console.error(e); }
+  }
+  if (activeSection) renderCatalog();
+  renderMenu();
+  updateGlobalImg();
+}
+
+function openSectionModal() { $('newSectionName').value = ''; $('sectionModal').classList.add('open'); }
+function closeSectionModal() { $('sectionModal').classList.remove('open'); }
+
+async function saveSection() {
+  const name = $('newSectionName').value.trim();
+  if (!name) { alert('Введите название!'); return; }
+  if (allSections.indexOf(name) !== -1) { alert('Такой раздел уже есть!'); return; }
+  if (apiAvailable) {
+    try { await apiCall('addClub', { name }); } catch (e) { toast('Ошибка: ' + e.message, 'error'); return; }
+  } else {
+    allSections.push(name);
+    saveLocal();
+  }
+  closeSectionModal();
+  await reloadFromAPI();
+  toast('Раздел создан: ' + name, 'success');
+}
+
+function openRenameModal(oldName) {
+  renameTarget = oldName;
+  $('renameSectionName').value = oldName;
+  $('renameModal').classList.add('open');
+}
+function closeRenameModal() { $('renameModal').classList.remove('open'); renameTarget = ''; }
+
+async function saveRenameSection() {
+  const newName = $('renameSectionName').value.trim();
+  if (!newName) { alert('Введите название!'); return; }
+  if (newName === renameTarget) { closeRenameModal(); return; }
+  if (allSections.indexOf(newName) !== -1) { alert('Уже существует!'); return; }
+  if (apiAvailable) {
+    try { await apiCall('renameClub', { oldName: renameTarget, newName }); }
+    catch (e) { toast('Ошибка: ' + e.message, 'error'); return; }
+  } else {
+    const idx = allSections.indexOf(renameTarget);
+    if (idx !== -1) allSections[idx] = newName;
+    allItems.forEach(i => { if (i.collection === renameTarget) i.collection = newName; });
+    saveLocal();
+  }
+  closeRenameModal();
+  await reloadFromAPI();
+  toast('Переименовано', 'success');
+}
+
+async function confirmDeleteSection(sectionName) {
+  if (sectionName === DEFAULT_COLLECTION || sectionName === RUBIN_COLLECTION) {
+    alert('Системный раздел нельзя удалить');
+    return;
+  }
+  if (!confirm('Удалить раздел «' + sectionName + '»?')) return;
+  if (apiAvailable) {
+    try { await apiCall('deleteClub', { name: sectionName }); }
+    catch (e) { toast('Ошибка: ' + e.message, 'error'); return; }
+  } else {
+    allItems = allItems.filter(i => i.collection !== sectionName);
+    allSections = allSections.filter(s => s !== sectionName);
+    saveLocal();
+  }
+  if (activeSection === sectionName) backToMenu();
+  await reloadFromAPI();
+  toast('Раздел удалён', 'success');
+}
+
+function openManualImgModal() { $('manualImgAmount').value = ''; $('manualImgModal').classList.add('open'); }
+function closeManualImgModal() { $('manualImgModal').classList.remove('open'); }
+
+async function saveManualImg() {
+  const v = Number($('manualImgAmount').value) || 0;
+  if (!v) { closeManualImgModal(); return; }
+  globalBank += v;
+  if (apiAvailable) {
+    try { await apiCall('addManualImg', { value: v }); } catch (e) { toast(e.message, 'error'); }
+  } else {
+    saveLocal();
+  }
+  closeManualImgModal();
+  updateGlobalImg();
+  toast('Имидж: ' + v, 'success');
+}
+
+function openEditBaseModal() {
+  $('baseImgAmount').value = baseImg;
+  $('currentBaseDisplay').textContent = baseImg.toLocaleString('ru-RU');
+  $('editBaseModal').classList.add('open');
+}
+function closeEditBaseModal() { $('editBaseModal').classList.remove('open'); }
+
+async function saveBaseImg() {
+  const v = Number($('baseImgAmount').value);
+  if (isNaN(v)) { alert('Число!'); return; }
+  baseImg = v;
+  if (apiAvailable) {
+    try { await apiCall('saveBaseImg', { value: v }); } catch (e) { toast(e.message, 'error'); }
+  } else {
+    saveLocal();
+  }
+  closeEditBaseModal();
+  updateGlobalImg();
+  toast('База обновлена', 'success');
+}
+
+function resetToDefault(confirmFirst) {
+  if (confirmFirst && !confirm('Сбросить всё к примеру?')) return;
+  const SAMPLE = [
+    { name: 'Пиджак "Шарм"', price: 295, qty: 30, currency: 'Рубин', image: 100 },
+    { name: 'Пиджак "Esquire"', price: 311, qty: 30, currency: 'Рубин', image: 120 },
+    { name: 'Блузка "Grandeur"', price: 345, qty: 30, currency: 'Рубин', image: 150 }
+  ];
+  allItems = SAMPLE.map((s, i) => ({
+    id: i + 1, name: s.name, price: s.price, qty: s.qty, bought: 0,
+    currency: s.currency, obtainMethod: '', image: s.image, collection: RUBIN_COLLECTION
+  }));
+  allSections = [DEFAULT_COLLECTION, RUBIN_COLLECTION];
+  baseImg = DEFAULT_BASE_IMG;
+  globalBank = 0;
+  saveLocal();
+  renderMenu();
+  updateGlobalImg();
+}
+
+window.addEventListener('load', initData);
+</script>
+</body>
+</html>
